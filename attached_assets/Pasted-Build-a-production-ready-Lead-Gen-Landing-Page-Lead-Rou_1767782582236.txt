@@ -1,0 +1,91 @@
+Build a production-ready “Lead Gen Landing Page + Lead Router” web app for renting a local landing page to ONE exclusive rope access contractor per city.
+
+TECH
+- Use Next.js 14 with App Router + TypeScript
+- Styling: Tailwind CSS
+- UI components: shadcn/ui
+- Database: SQLite with Prisma (so it runs easily on Replit)
+- Email: Resend (API key via env)
+- Optional SMS: Twilio (env), but keep it feature-flagged
+- Deploy-ready on Replit: include package.json scripts, prisma migrations, and a simple README
+
+CORE CONCEPT
+- Each landing page represents a City + Service combo, e.g. “Milan Rope Access Facade Repair”
+- Visitors submit a lead (name, phone, email optional, address optional, message, service type, urgency)
+- Leads are routed to the single contractor assigned to that City+Service page
+- Contractor pays monthly “rent” for exclusive access to that landing page leads
+
+PUBLIC PAGES
+1) Home
+- Minimal, trust-heavy, conversion-first
+- CTA buttons: “Call now” and “Get a quote”
+- Sections: services, why rope access, safety/compliance, industries served, process, FAQs, reviews (placeholder), service areas
+- Prominent sticky call button on mobile
+
+2) Dynamic city/service landing page
+Route pattern: /[city]/[service]
+Examples:
+- /milan/facade-repair
+- /torino/inspection
+Each page should be SEO optimized:
+- Unique title/meta description, h1, schema.org LocalBusiness + Service
+- Copy generated from city/service data (from DB seed)
+
+3) Lead form page
+- Route: /[city]/[service]/quote
+- Form validation, spam protection (simple honeypot + rate limit by IP)
+- On submit: store lead in DB, send notification to contractor, show success page
+
+ADMIN (PASSWORD LOGIN)
+- Route: /admin
+- Simple auth using email+password stored hashed in DB (no external OAuth)
+- Admin dashboard: overview stats (leads today, last 7 days, conversion rate)
+- CRUD: Cities, Services, LandingPages (city+service), Contractors, Assignments (exclusive mapping), Leads
+- Leads table with filters: city, service, status, urgency, date
+- Lead detail view: timeline + notes + status changes (new, contacted, quoted, won, lost)
+- Contractor view: contact info, notification settings (email, phone), active pages
+
+LEAD ROUTING + NOTIFICATIONS
+- A landing page must have exactly 1 active contractor assignment
+- If none exists, store the lead and notify admin only
+- Email contractor immediately with lead details and a link to admin lead detail page
+- Send a second “daily digest” email to each contractor with new leads (implement as a simple cron-ready endpoint: /api/jobs/digest that can be pinged)
+
+MONETIZATION / RENTAL LOGIC (LIGHTWEIGHT)
+- Track “rental status” per assignment: active, overdue, paused
+- If paused: landing page still works but leads go only to admin until reactivated
+- Add fields: monthlyFee, startDate, nextInvoiceDate, notes
+- No payment integration required, but structure DB so Stripe could be added later
+
+DATA MODEL (PRISMA)
+- City(id, name, slug, region, country)
+- Service(id, name, slug, description)
+- Contractor(id, companyName, contactName, email, phone, website, notes)
+- LandingPage(id, cityId, serviceId, headline, subheadline, phoneNumber, heroBullets[])
+- Assignment(id, landingPageId, contractorId, status, monthlyFee, startDate, nextInvoiceDate)
+- Lead(id, landingPageId, name, phone, email, message, urgency, status, createdAt, sourceIp)
+- AdminUser(id, email, passwordHash)
+
+SEED DATA
+- Seed 3 cities (Milan, Turin, Lugano) and 4 services (inspection, facade repair, window cleaning, signage install)
+- Generate landing pages for all city/service pairs
+- Create 1 demo contractor and assign it to Milan inspection
+
+QUALITY BAR
+- Clean UI, minimal but premium
+- Clear error states
+- Good UX on mobile
+- Security basics: password hashing (bcrypt), input validation (zod), rate limiting, honeypot
+- Logs for email sending failures
+- Write the README with setup steps for Replit, including env vars:
+  - DATABASE_URL
+  - RESEND_API_KEY
+  - ADMIN_SEED_EMAIL
+  - ADMIN_SEED_PASSWORD
+  - OPTIONAL_TWILIO_* vars
+
+OUTPUT
+- Generate the full codebase with file structure
+- Include Prisma schema, migration, seed script
+- Include at least 1 unit of server-side tests for lead creation (lightweight)
+- Make sure it runs with: npm install, npx prisma migrate dev, npm run dev
